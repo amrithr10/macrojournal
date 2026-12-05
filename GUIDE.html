@@ -345,27 +345,34 @@ draft reads the way you mean it without any export step.</p>
 <figure class="screen"><div class="bezel">
 <svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg" font-family="ui-monospace,'Courier New',monospace">
 <rect width="400" height="300" fill="#cbd0c5"/>
+<text x="8" y="42" font-size="28" font-weight="bold" fill="#1a1c19">#&#160;Morning pages</text>
 <g font-size="14" fill="#1a1c19">
-<text x="12" y="40">This word is <tspan font-weight="bold">**bold**</tspan> and</text>
-<text x="12" y="68">this one is <tspan text-decoration="underline">*italic*</tspan>.</text>
+<text x="8" y="72">This word is <tspan font-weight="bold">**bold**</tspan> and</text>
+<text x="8" y="96">this one is <tspan text-decoration="underline">*italic*</tspan>.</text>
 </g>
-<rect x="12" y="104" width="4" height="70" fill="#1a1c19"/>
+<text x="8" y="130" font-size="20" font-weight="bold" fill="#1a1c19">##&#160;The walk</text>
+<rect x="0" y="144" width="400" height="24" fill="#1a1c19"/>
+<text x="8" y="161" font-size="14" fill="#e9ece2" letter-spacing="2">### O<tspan font-size="11">N</tspan> W<tspan font-size="11">ALKS</tspan></text>
+<rect x="8" y="182" width="4" height="50" fill="#1a1c19"/>
 <g font-size="14" fill="#1a1c19">
-<text x="26" y="116">&gt; A quote keeps going on</text>
-<text x="26" y="144">&gt; each new line until you</text>
-<text x="26" y="172">&gt; press Enter on a blank one.</text>
+<text x="22" y="198">&gt; A quote keeps going on</text>
+<text x="22" y="222">&gt; until a blank line.</text>
 </g>
 <line x1="0" y1="270" x2="400" y2="270" stroke="#8b9086"/>
-<g font-size="12" fill="#1a1c19"><text x="8" y="289">FILE 3</text><text x="96" y="289">88 WORDS</text></g>
+<g font-size="12" fill="#1a1c19"><text x="8" y="289">FILE 3</text><text x="96" y="289">88 WORDS</text><text x="324" y="289">SAVED</text></g>
 </svg>
-</div><figcaption>Bold renders heavier, italic as underline, and quotes get a margin bar</figcaption></figure>
+</div><figcaption>Headings render large, <code>###</code> as a black bar; bold is heavier, italic underlined, and quotes get a margin bar</figcaption></figure>
 
 <p><span class="key">Ctrl</span>+<span class="key">B</span> and
 <span class="key">Ctrl</span>+<span class="key">I</span> wrap the current selection in
 markers (or drop an empty pair to type into). Italic shows as underline because the
 panel can't slant letters. <span class="key">Ctrl</span>+<span class="key">1</span> /
 <span class="key">2</span> / <span class="key">3</span> turn the line (or every line of a
-selection) into a <code>#</code>, <code>##</code> or <code>###</code> heading.</p>
+selection) into a <code>#</code>, <code>##</code> or <code>###</code> heading. A
+<code>#</code> heading draws in a large bold face two lines tall, <code>##</code> in a
+smaller bold face, and <code>###</code> as a full-width black bar with white small
+capitals. Long headings wrap at their own size, and the file still holds plain
+<code>#</code> marks.</p>
 
 <h3>The format menu</h3>
 <p>Rather not memorise markers? <span class="key">Ctrl</span>+<span class="key">P</span>
@@ -376,7 +383,7 @@ style — Bold, Italic, Strike, Code, H1–H3, List, Number and Quote. Arrow to 
 <h3>WordGrinder view</h3>
 <p>Turn on <strong>Setup&nbsp;▸&nbsp;WordGrinder</strong> for a cleaner page. Every line
 <em>except the one you're editing</em> hides its markers and shows only the result:
-headings lose their <code>#</code> and turn bold, the <code>*</code> and <code>**</code>
+headings lose their <code>#</code> marks, the <code>*</code> and <code>**</code>
 disappear, and quotes keep just their bar. The line with your cursor always shows the
 raw text, so editing works exactly as before — and the file itself never changes.</p>
 
@@ -554,9 +561,12 @@ Everything renders inverted, including selection and markdown.</p>
 
 <p><strong>Fonts.</strong> Inside a note, <strong>Setup&nbsp;▸&nbsp;Font</strong> opens a
 font picker: arrow to one and press <span class="key">Enter</span> (or its number). The
-note re-flows immediately and the choice is remembered. You can pick ProFont (the
-default, and the clearest on this panel) in two sizes plus a bold, JetBrains Mono — a
-typewriter-style face — in two sizes, regular or bold, and the Korean fonts.</p>
+note re-flows immediately and the choice is remembered. There are two writing fonts.
+<strong>ProFont 22</strong> is the default, the crispest on this panel.
+<strong>IBM Plex Mono</strong> is a slightly larger, rounder face, redrawn letter by
+letter as pixel art for this screen. Each has a real bold that keeps the same letter
+widths, so bolding a word never re-wraps the line, and each has its own heading faces.
+The two Korean fonts are there for Hangul.</p>
 
 <p><strong>Naming things.</strong> Give a note a real name with
 <span class="key">Ctrl+R</span> (or <strong>File&nbsp;▸&nbsp;Rename</strong>): type into the

@@ -15,8 +15,9 @@ Macintosh-style shell.
 - **Word & document navigation** — jump by word, to line ends, and across
   the whole document.
 - **Undo / redo** — up to 10 coalesced steps.
-- **Live markdown styling** — bold, italic (underline), and quote bars
-  render as you type; the file stays plain text.
+- **Live markdown styling** — headings in large type, bold, italic
+  (underline), and quote bars render as you type; the file stays plain
+  text.
 - **Per-file encryption** — real AES-256 with a password; plaintext never
   hits the disk.
 - **A classic-Mac home** — a pull-down menu bar over a Finder-style
@@ -28,8 +29,10 @@ Macintosh-style shell.
   scratchpad" while writing.
 - **Grammana Z** — an on-device LLM assistant (Anthropic, OpenAI, or
   Gemini) with grammar checking and rewriting.
-- **A choice of fonts** (including JetBrains Mono), a distraction-free
-  **WordGrinder view**, and an on-screen **shortcuts sheet**.
+- **Two writing fonts** — ProFont and a hand-drawn pixel version of IBM
+  Plex Mono, each with a real bold and its own heading faces — plus a
+  distraction-free **WordGrinder view** and an on-screen **shortcuts
+  sheet**.
 - **Dark mode**, **device rename**, an **About** box, a **Storage** gauge,
   and quality-of-life polish throughout.
 
@@ -40,10 +43,40 @@ step and does **not** erase your journal files.
 > for a screen-by-screen walkthrough, then use this README as the
 > reference.
 
+## Release notes
+
+### 2026-12-05 — Headings, a new font, and a cleaner font picker
+
+- **Markdown headings render as headings.** `# ` lines draw in a large
+  bold face two lines tall, `## ` in a smaller bold face, and `### ` as a
+  full-width black bar with white small capitals. The text in the file
+  doesn't change. Ctrl+1 / 2 / 3 still add and toggle them. See
+  [Markdown styling](#markdown-styling).
+- **New font: IBM Plex Mono.** Every letter, digit and punctuation mark
+  was redrawn by hand as pixel art for this panel, so each one stays even
+  and distinct at this size. Accented lowercase letters (é, ñ, ü…) are
+  built from the same strokes. It has its own bold and its own heading
+  faces.
+- **A shorter font list.** **Setup ▸ Font** now offers ProFont 22,
+  IBM Plex Mono, and the two Korean faces. ProFont 29, the separate
+  ProFont bold entry and JetBrains Mono are gone — bold is now part of
+  each font. If one of those was your font, the note opens in ProFont 22.
+- **Text clears the bezel.** Lines now end 12 px short of the right edge
+  of the screen, which the case covers, so the last letter on a line and
+  `SAVED` in the status bar are no longer hidden.
+- **Fix:** the font picker no longer stays on screen after you choose a
+  font.
+- **Rebuilding from source:** the `rev_8` build now pins the NimBLE
+  Bluetooth library to a known-good version; its latest version no longer
+  compiles with the keyboard code.
+
+Earlier changes are in the [commit history](https://github.com/amrithr10/macrojournal/commits/main).
+
 ---
 
 ## Contents
 
+- [Release notes](#release-notes)
 - [What's in this repository](#whats-in-this-repository)
 - [Requirements](#requirements)
 - [Flashing the firmware](#flashing-the-firmware)
@@ -321,11 +354,15 @@ in memory.
 
 Files stay plain text; the screen styles markdown live as you type:
 
-- `**bold**` renders in a **real bold face** with the ProFont and
-  JetBrains Mono fonts (other fonts show bold at normal weight).
+- `**bold**` renders in a **real bold face** with ProFont and IBM Plex
+  Mono (the Korean fonts show bold at normal weight).
 - `*italic*` renders **underlined** (the panel can't slant glyphs).
-- `# Heading` lines (`#`, `##`, `###`) — **Ctrl+1 / 2 / 3** add or toggle
-  them on the current line or every line of a selection.
+- `# Heading` lines render as headings: `# ` in a large bold face two lines
+  tall, `## ` in a smaller bold face one and a half lines tall, and `### `
+  as a full-width black bar with white small capitals. Long headings wrap
+  within their own size. **Ctrl+1 / 2 / 3** add or toggle them on the
+  current line or every line of a selection. (With the Korean fonts,
+  headings show as plain text.)
 - `> quote` paragraphs get a **bar in the left margin** and keep the quote
   going on each Enter until you press Enter on an empty line.
 - `- item` and `1. item` are [lists](#lists).
@@ -385,14 +422,21 @@ most recent copy.
 
 **Fonts** — inside a note, open **Setup ▸ Font** (the menu shows the current
 one). Pick with ↑/↓ and **Enter** (or the number key); the note re-lays out
-immediately and the choice is saved. Available faces: **ProFont** (22 and
-29, plus a bold), **JetBrains Mono** (20 and 26, regular and bold), and the
-Korean faces. ProFont 22 is the default and the most proven on this panel.
+immediately and the choice is saved. Available fonts:
+
+| Font | Notes |
+|---|---|
+| **ProFont 22** | The default. Bold, with Inter Bold headings. |
+| **IBM Plex Mono** | Hand-drawn pixel version of Plex Mono for this panel: a slightly larger, rounder face with slab serifs on `i`, `l` and `r`. Bold, with Plex Mono Bold headings. |
+| **Korean 24 / 32** | Galmuri and GNU Unifont, with full-width Hangul. No headings or bold. |
+
+Every font's bold has exactly the same letter widths as its regular, so
+making a word bold never moves the cursor or re-wraps the line.
 
 **WordGrinder view** — **Setup ▸ WordGrinder** toggles a cleaner reading
 view, inspired by the WordGrinder word processor. On every line **except
 the one you're editing**, markdown markers are hidden and only the styling
-shows: headings drop their `#` and render bold, quotes keep just their
+shows: headings drop their `#` marks, quotes keep just their
 margin bar, and `*` / `**` disappear. The line with the caret always shows
 the raw text, so editing and cursor movement work exactly as before. The
 file itself never changes.
@@ -711,6 +755,11 @@ back up first if you flash one of those.)
   on, even when idle, and there's no low-battery cutoff. Switch it off when
   you're done — leaving it on can run the battery completely flat, which
   is hard on the cell.
+- **Plex Mono bold can't thicken `M`, `W`, `m` and `w`.** At this size
+  those letters already fill their cell, so in bold they stay at regular
+  weight. Accented capitals and rarer symbols (`£`, `©`…) in Plex Mono
+  come from the outline font, not the hand-drawn set, and look slightly
+  rougher.
 - **List detection is literal.** A line that starts with a number or a
   single lowercase letter followed by `. ` (for example `a. ` or `12. `)
   counts as a list item, so Enter and Tab treat it as one.
@@ -742,9 +791,14 @@ esptool.py --chip esp32s3 merge_bin -o firmware_rev_8.bin \
   0x10000 firmware.bin
 ```
 
-> The patch reproduces the full firmware tree — verified (2026-10-08) to
+> The patch reproduces the full firmware tree — verified (2026-12-05) to
 > apply cleanly on the base commit above, to produce a tree byte-identical
-> to the firmware source, and to build both `rev_8` and `rev_4_68`.
+> to the firmware source, and to build both `rev_8` and `rev_4_68` from a
+> clean checkout.
+
+The editor's generated fonts can be rebuilt with
+`script/build_family_fonts.sh` (it lists the source fonts to download);
+Plex Mono's hand-drawn glyphs live in `script/plexmono_hand.txt`.
 
 ## Implementation notes
 
@@ -764,6 +818,12 @@ esptool.py --chip esp32s3 merge_bin -o firmware_rev_8.bin \
   fixed, even-aligned cell pitch because the panel stores the horizontal
   axis at half resolution. The editor's status bar uses the same tracked
   drawing so its smaller font stays legible.
+- Editor fonts other than ProFont are **half-width**: each font column is
+  one physical cell of the panel (which stores the horizontal axis at half
+  resolution) and is drawn at 2× horizontal scale. Drawing an ordinary
+  font lets the panel merge column pairs however they fall, which thins
+  some stems and fills in small letters. Headings are proportional and
+  wrap by pixel width.
 - The display driver only sends rows that actually changed, and sends each
   changed run of rows as its own band. A change at the caret and a change
   in the status bar go out as two small updates instead of one full-screen
