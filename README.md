@@ -66,6 +66,13 @@ step and does **not** erase your journal files.
   `SAVED` in the status bar are no longer hidden.
 - **Fix:** the font picker no longer stays on screen after you choose a
   font.
+- **Fix:** selected text in IBM Plex Mono and the Korean fonts (and in
+  headings) shows as a clean inverse bar instead of scattered black blocks.
+- **Fix:** in IBM Plex Mono the blinking cursor no longer clips the tops of
+  the letters on the line below. It sits in the gap between the lines and
+  is now 2 px tall.
+- **Plex Mono headings** have an upright, hand-drawn `#`, so `##` and `###`
+  read as separate marks.
 - **Rebuilding from source:** the `rev_8` build now pins the NimBLE
   Bluetooth library to a known-good version; its latest version no longer
   compiles with the keyboard code.
