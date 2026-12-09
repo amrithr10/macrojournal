@@ -45,6 +45,18 @@ step and does **not** erase your journal files.
 
 ## Release notes
 
+### 2026-12-08 — Drive mode exit fix
+
+- **Fix:** pressing **Esc** in Drive mode could leave the deck stuck, with
+  the screen flickering, and never restart. Esc now responds at once
+  (*Ejecting…*), waits for the computer to finish any copy in progress,
+  disconnects cleanly and restarts. Ejecting from the computer goes
+  through the same safe path.
+- If no computer used the drive (cable unplugged or only a charger), Esc
+  now returns straight to the home screen without a restart.
+- Holding Esc also exits Drive mode, and pressing Esc again after five
+  seconds forces a restart if anything still hangs.
+
 ### 2026-12-05 — Headings, a new font, and a cleaner font picker
 
 - **Markdown headings render as headings.** `# ` lines draw in a large
@@ -574,7 +586,10 @@ the menu bar (or their home-screen hotkeys).
   [Known limitations](#known-limitations).)
 - **Device ▸ Drive mode** (`U`) — **USB Drive Mode**. The device mounts as
   a USB mass storage drive so you can copy files and configs to/from its
-  root. Exiting reboots the device to remount the filesystem cleanly.
+  root. To leave, eject it on the computer or press **Esc** on the deck;
+  the screen shows *Ejecting…* and the deck restarts so it picks up any
+  changed files. If no computer used the drive (cable unplugged, or only a
+  charger), Esc goes straight back to the home screen without a restart.
 - **Device ▸ Restart** — reboot the deck.
 
 ## Sync to Google Drive

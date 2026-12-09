@@ -4235,6 +4235,133 @@ index 8169aad..e64db6b 100644
  
  //
  void Menu_clear();
+diff --git a/micro-journal-rev-4-esp32/src/display/RLCD/Menu/Storage/Storage.cpp b/micro-journal-rev-4-esp32/src/display/RLCD/Menu/Storage/Storage.cpp
+index d49efa7..67b1aff 100644
+--- a/micro-journal-rev-4-esp32/src/display/RLCD/Menu/Storage/Storage.cpp
++++ b/micro-journal-rev-4-esp32/src/display/RLCD/Menu/Storage/Storage.cpp
+@@ -3,12 +3,16 @@
+ #include "app/app.h"
+ #include "display/display.h"
+ 
++// when Esc was pressed (0 = still in Drive mode)
++static unsigned long exit_requested_at = 0;
++
+ //
+ void Storage_setup(ST7305_4p2_BW_DisplayDriver *display, U8G2_FOR_ST73XX *u8)
+ {
+     //
+     Menu_clear();
+-    
++    exit_requested_at = 0;
++
+     // Turn on Storage
+     JsonDocument &app = status();
+     app["massStorage"] = true;
+@@ -17,54 +21,55 @@ void Storage_setup(ST7305_4p2_BW_DisplayDriver *display, U8G2_FOR_ST73XX *u8)
+ //
+ void Storage_render(ST7305_4p2_BW_DisplayDriver *display, U8G2_FOR_ST73XX *u8)
+ {
+-    u8->setCursor(10, 50);    
++    u8->setCursor(10, 50);
+     u8->println("Drive Mode");
+-    u8->setCursor(10, 75);    
+-    u8->println("Connect USB to PC");
+-    u8->setCursor(10, 100);    
+-    u8->println("Press ESC to Exit");
++    u8->setCursor(10, 75);
++    if (exit_requested_at)
++    {
++        u8->println("Ejecting...");
++    }
++    else
++    {
++        u8->println("Connect USB to PC");
++        u8->setCursor(10, 100);
++        u8->println("Press ESC to Exit");
++    }
+ }
+ 
+-//
+-void Storage_keyboard(char key)
++// Esc leaves Drive mode. The mass-storage service on the background task
++// (ms_esp32_loop) shuts the USB drive down, then restarts if the computer
++// used the drive or goes straight back home if it never did, so this
++// returns at once and the screen can show progress. Holding Esc sends
++// MENU instead, so that exits too.
++void Storage_keyboard(int key)
+ {
+     _debug("Storage_Keyboard %d\n", key);
+     JsonDocument &app = status();
+ 
+-    // MENU - SELECTED ACTION
+-    if (key == 27)
+-    {
+-        // Go back to Home
+-        _log("Exit Mass Storage Started\n");
++    if (key != 27 && key != MENU)
++        return;
+ 
+-        // turn off USB drive
++    if (exit_requested_at == 0)
++    {
++        _log("Exit Mass Storage requested\n");
++        exit_requested_at = millis();
+         app["massStorage"] = false;
++        Menu_clear(); // redraw with "Ejecting..."
+ 
+-        // wait until the storage is off
+-        while (true)
++        // the drive never started: nothing to shut down, just go home
++        if (!app["massStorageStarted"].as<bool>())
+         {
+-            //
+-            _log("Checking when the device is ejected\n");
+-
+-            //
+-            if (app["massStorageStarted"].as<bool>() == false)
+-            {
+-                _log("Detected device is ejected. Rebooting\n");
+-
+-                //
+-                delay(3000);
+-
+-                // restart
+-                ESP.restart();                
+-
+-                //
+-                break;
+-            }
+-
+-            delay(1000);
++            exit_requested_at = 0;
++            app["menu"]["from_note"] = false;
++            app["menu"]["state"] = MENU_HOME;
+         }
++        return;
++    }
+ 
+-        // Move to home screen
+-        app["menu"]["state"] = MENU_HOME;
++    // escape hatch: Esc again once the normal exit has had time to finish
++    if (millis() - exit_requested_at > 5000)
++    {
++        _log("Mass Storage exit stuck - forcing restart\n");
++        ESP.restart();
+     }
+-}
+\ No newline at end of file
++}
+diff --git a/micro-journal-rev-4-esp32/src/display/RLCD/Menu/Storage/Storage.h b/micro-journal-rev-4-esp32/src/display/RLCD/Menu/Storage/Storage.h
+index eeb4fe4..85814fd 100644
+--- a/micro-journal-rev-4-esp32/src/display/RLCD/Menu/Storage/Storage.h
++++ b/micro-journal-rev-4-esp32/src/display/RLCD/Menu/Storage/Storage.h
+@@ -10,5 +10,5 @@ void Storage_setup(ST7305_4p2_BW_DisplayDriver *display, U8G2_FOR_ST73XX *u8);
+ void Storage_render(ST7305_4p2_BW_DisplayDriver *display, U8G2_FOR_ST73XX *u8);
+ 
+ // 
+-void Storage_keyboard(char key);
++void Storage_keyboard(int key);
+ 
 diff --git a/micro-journal-rev-4-esp32/src/display/RLCD/Menu/Sync/Sync.cpp b/micro-journal-rev-4-esp32/src/display/RLCD/Menu/Sync/Sync.cpp
 index c7b8a61..8bbc23c 100644
 --- a/micro-journal-rev-4-esp32/src/display/RLCD/Menu/Sync/Sync.cpp
@@ -13758,6 +13885,180 @@ index 15a36fe..262b33b 100644
 +    void historyClearStack(UndoState *stack, int &count, size_t &bytes);
 +    void historyRestore(const char *text, int len, int cursor);
  };
+diff --git a/micro-journal-rev-4-esp32/src/service/MassStorage/esp32/MassStorageESP32.cpp b/micro-journal-rev-4-esp32/src/service/MassStorage/esp32/MassStorageESP32.cpp
+index 10dc7f1..b8f8124 100644
+--- a/micro-journal-rev-4-esp32/src/service/MassStorage/esp32/MassStorageESP32.cpp
++++ b/micro-journal-rev-4-esp32/src/service/MassStorage/esp32/MassStorageESP32.cpp
+@@ -2,6 +2,9 @@
+ 
+ #include "app/app.h"
+ #include "MassStorageESP32.h"
++#include "display/display.h"
++#include "tusb.h"
++#include <atomic>
+ 
+ USBMSC FatFSUSBClass::msc;
+ wl_handle_t FatFSUSBClass::wlHandle = WL_INVALID_HANDLE;
+@@ -11,6 +14,66 @@ bool FatFSUSBClass::usbStarted = false;
+ bool FatFSUSBClass::mediaStarted = false;
+ bool FatFSUSBClass::ejected = false;
+ 
++// The host's reads and writes run on the TinyUSB task, not on the task that
++// shuts the drive down. Before the flash is unmounted and the sector buffer
++// freed, new requests are refused (stopping) and the ones already running
++// are waited out (inflight) - otherwise a write landing mid-shutdown uses a
++// freed buffer and an unmounted handle and wedges the device.
++static std::atomic<bool> stopping(false);
++static std::atomic<int> inflight(0);
++
++// set once the host has read or written anything; if it never did (cable
++// unplugged, or a charger rather than a computer), the files are unchanged
++// and Drive mode can be left without a restart
++static std::atomic<bool> hostTouched(false);
++
++struct InflightGuard
++{
++    InflightGuard() { inflight++; }
++    ~InflightGuard() { inflight--; }
++};
++
++// Leave Drive mode: refuse new I/O, wait out what is running, detach from
++// the host and release the flash. Then restart if the host used the drive
++// (files may have changed), or remount and go home if it never did. Used by
++// both exits (Esc on the device, Eject on the computer).
++static void ms_esp32_shutdown(const char *why)
++{
++    _log("Mass Storage exit (%s)\n", why);
++
++    stopping = true;
++    FatFSUSB.unplug(); // report "no medium" to the host
++
++    // let in-flight host reads/writes finish (bounded)
++    for (int i = 0; i < 40 && inflight.load() > 0; i++)
++        delay(50);
++
++    // drop off the bus so the host stops issuing I/O altogether
++    tud_disconnect();
++    delay(300);
++
++    FatFSUSB.end();
++    JsonDocument &app = status();
++    app["massStorageStarted"] = false;
++
++    if (hostTouched)
++    {
++        // the host may have changed files: reload everything cleanly
++        _log("Mass Storage stopped. Restarting\n");
++        delay(500);
++        ESP.restart();
++        return;
++    }
++
++    // nothing was read or written: remount the notes and go back home
++    _log("Mass Storage stopped, drive untouched. Back to home\n");
++    gfs()->begin();
++    setCpuFrequencyMhz(CPU_FREQUENCY_LOW);
++    app["menu"]["from_note"] = false;
++    app["menu"]["state"] = MENU_HOME;
++    app["clear"] = true;
++}
++
+ uint32_t FatFSUSBClass::blockCount = 0;
+ uint16_t FatFSUSBClass::blockSize = 0;
+ size_t FatFSUSBClass::mediaSize = 0;
+@@ -53,6 +116,7 @@ void ms_esp32_loop()
+             else
+             {
+                 setCpuFrequencyMhz(CPU_FREQUENCY_LOW);
++                gfs()->begin(); // the notes were unmounted above
+ 
+                 app["massStorageStarted"] = false;
+                 app["massStorage"] = false;
+@@ -63,33 +127,15 @@ void ms_esp32_loop()
+ 
+         if (FatFSUSB.isConnected() == 0)
+         {
+-            _log("Mass Storage Ejected\n");
+-
+-            FatFSUSB.end();
+-
+-            app["massStorageStarted"] = false;
+             app["massStorage"] = false;
+-
+-            _log("Mass Storage ejected\n");
+-
+-            delay(3000);
+-            ESP.restart();
++            ms_esp32_shutdown("ejected by host");
+         }
+     }
+     else
+     {
++        // Esc on the Drive mode screen
+         if (massStorageStarted)
+-        {
+-            FatFSUSB.unplug();
+-            FatFSUSB.end();
+-
+-            app["massStorageStarted"] = false;
+-            _log("FatFSUSB end\n");
+-
+-            // back to the battery saving CPU speed
+-            // the ejected path skips this since it restarts the device
+-            setCpuFrequencyMhz(CPU_FREQUENCY_LOW);
+-        }
++            ms_esp32_shutdown("Esc on device");
+     }
+ }
+ 
+@@ -192,11 +238,19 @@ bool FatFSUSBClass::begin()
+         return false;
+     }
+ 
++    stopping = false;
++    hostTouched = false;
++
+     if (!usbStarted)
+     {
+         USB.begin();
+         usbStarted = true;
+     }
++    else
++    {
++        // a previous Drive mode left without a restart detached from the bus
++        tud_connect();
++    }
+ 
+     mediaStarted = true;
+     ejected = false;
+@@ -260,10 +314,12 @@ int32_t FatFSUSBClass::readCallback(
+     void *buffer,
+     uint32_t bufsize)
+ {
+-    if (wlHandle == WL_INVALID_HANDLE)
++    InflightGuard guard;
++    if (stopping || wlHandle == WL_INVALID_HANDLE)
+     {
+         return -1;
+     }
++    hostTouched = true;
+ 
+     if (blockSize == 0 || mediaSize == 0 || offset > blockSize)
+     {
+@@ -298,10 +354,12 @@ int32_t FatFSUSBClass::writeCallback(
+     uint8_t *buffer,
+     uint32_t bufsize)
+ {
+-    if (wlHandle == WL_INVALID_HANDLE)
++    InflightGuard guard;
++    if (stopping || wlHandle == WL_INVALID_HANDLE)
+     {
+         return -1;
+     }
++    hostTouched = true;
+ 
+     if (blockSize == 0 ||
+         mediaSize == 0 ||
 diff --git a/micro-journal-rev-4-esp32/src/service/NoteNames/NoteNames.cpp b/micro-journal-rev-4-esp32/src/service/NoteNames/NoteNames.cpp
 new file mode 100644
 index 0000000..272684e
